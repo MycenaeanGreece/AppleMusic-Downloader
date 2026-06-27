@@ -76,9 +76,11 @@ class AppleMusicApi:
                     raise e
 
         # 有时主页中 index js 的命名会变化，使用多个候选正则按优先级查找
+        # Vite 构建的 JS 文件路径更加多样化，增加候选模式
         index_patterns = [
             r"/(assets/index(?:-legacy)?[^/\'\"]+\.js)",
             r"/(assets/[^/\'\"]+index[^/\'\"]+\.js)",
+            r"/assets/[^/\'\"]+\.js",  # Vite 构建的任意 JS 入口
         ]
         index_js_uri = None
         for pat in index_patterns:
@@ -106,16 +108,47 @@ class AppleMusicApi:
                     continue
                 else:
                     raise e
-                    
-        # token 有时以 eyJh 开头（Base64 JWT），使用更宽松的匹配并进行空值检查
-        token_match = re.search(r"(eyJh[^\"\'\s]+)", index_js_page)
-        if not token_match:
-            # 若未匹配到 token，抛出包含 JS 片段的异常以便调试
+
+        # 尝试多种方式提取 token
+        token = self._extract_token(home_page, index_js_page)
+        if not token:
             snippet = index_js_page[:1000] if index_js_page else ""
             raise Exception(f"无法从 index js 中提取授权 token，JS 片段: {snippet!r}")
-        token = token_match.group(1)
         self.session.headers.update({"authorization": f"Bearer {token}"})
         self.session.params = {"l": self.language}
+
+    def _extract_token(self, home_page: str, index_js_page: str) -> str | None:
+        """从主页 HTML 和 index JS 中尝试多种方式提取授权 token。
+        
+        Apple Music 可能将 token 放在 HTML 内联脚本或外部 JS 文件中，
+        且 token 格式可能随版本变化。本方法按优先级依次尝试多种正则匹配。
+        """
+        search_texts = [index_js_page]
+        if home_page:
+            # 也搜索 HTML 主页（有些版本 token 嵌入在 HTML 的内联脚本中）
+            search_texts.append(home_page)
+
+        # JWT token 的标准正则：三段 base64url，以 eyJ 开头（{" 的 base64）
+        jwt_re = re.compile(r"(eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)")
+
+        for text in search_texts:
+            if not text:
+                continue
+
+            # 查找所有 JWT token
+            all_jwts = jwt_re.findall(text)
+            if not all_jwts:
+                continue
+
+            # 优先选择以 eyJh 开头的 token（Apple 授权 token 的特征）
+            for token in all_jwts:
+                if token.startswith("eyJh"):
+                    return token
+
+            # 回退：返回找到的第一个 JWT token
+            return all_jwts[0]
+
+        return None
 
     def _check_amp_api_response(self, response: requests.Response):
         try:

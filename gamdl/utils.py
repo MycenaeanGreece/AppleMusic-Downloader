@@ -19,8 +19,14 @@ def raise_response_exception(response):
         "request_headers": dict(response.request.headers),
         "response_headers": dict(response.headers)
     }
-    
-    
+    raise Exception(
+        f"API 请求失败:\n"
+        f"URL: {error_details['url']}\n"
+        f"状态码: {error_details['status_code']}\n"
+        f"响应内容: {error_details['response_text'][:500]}"
+    )
+
+
 def get_subprocess_startupinfo():
     """
     获取用于隐藏命令行窗口的 startupinfo 配置

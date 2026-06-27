@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 temp/
 *.log
+Resources/PythonBackend/gamdl/
+Resources/PythonBackend/site-packages/
+build/
