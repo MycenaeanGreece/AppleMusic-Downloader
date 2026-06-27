@@ -3,6 +3,13 @@ __pycache__/
 *.pyc
 temp/
 *.log
+<<<<<<< HEAD
 Resources/PythonBackend/gamdl/
 Resources/PythonBackend/site-packages/
 build/
+=======
+.DS_Store
+debug_admin.py
+*.nsi
+test_launcher.py
+>>>>>>> upstream/mac-version
