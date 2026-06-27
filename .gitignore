@@ -3,13 +3,19 @@ __pycache__/
 *.pyc
 temp/
 *.log
-<<<<<<< HEAD
+.DS_Store
+*.nsi
+debug_admin.py
+test_launcher.py
+job.md
+
+# Bundled Python backend (generated at build time)
 Resources/PythonBackend/gamdl/
 Resources/PythonBackend/site-packages/
+
+# Build artifacts
 build/
-=======
-.DS_Store
-debug_admin.py
-*.nsi
-test_launcher.py
->>>>>>> upstream/mac-version
+
+# Xcode user-specific files
+AppleMusicDownloader.xcodeproj/xcuserdata/
+AppleMusicDownloader.xcodeproj/project.xcworkspace/
